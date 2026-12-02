@@ -1,0 +1,27 @@
+CREATE DATABASE IF NOT EXISTS maos_solidarias;
+USE maos_solidarias;
+
+CREATE TABLE usuarios (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(100) NOT NULL,
+  email VARCHAR(120) NOT NULL UNIQUE,
+  senha_hash VARCHAR(255) NOT NULL,
+  criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE doadores (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(120) NOT NULL,
+  telefone VARCHAR(30),
+  email VARCHAR(120),
+  criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE doacoes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  doador_id INT NOT NULL,
+  descricao VARCHAR(255) NOT NULL,
+  quantidade INT NOT NULL DEFAULT 1,
+  data_doacao DATE NOT NULL,
+  FOREIGN KEY (doador_id) REFERENCES doadores(id)
+);
