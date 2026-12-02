@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instituto Mãos Solidárias - Gestão de Doações</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; background: #f5f7fa; }
+    .card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
+    input, button { padding: 10px; margin: 5px 0; width: 100%; box-sizing: border-box; }
+    button { background: #2b6cb0; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    button.sair { background: #c53030; width: auto; float: right; }
+    .hidden { display: none; }
+    li { padding: 6px 0; border-bottom: 1px solid #eee; }
+  </style>
+</head>
+<body>
+  <div id="login-box" class="card">
+    <h2>Instituto Mãos Solidárias</h2>
+    <p>Acesso ao sistema de gestão de doações</p>
+    <input type="email" id="email" value="voluntario@maossolidarias.org.br" placeholder="E-mail" />
+    <input type="password" id="senha" value="demo123" placeholder="Senha" />
+    <button onclick="fazerLogin()">Entrar</button>
+    <p id="erro-login" style="color:red;"></p>
+  </div>
+
+  <div id="painel-box" class="hidden">
+    <div class="card">
+      <button class="sair" onclick="sair()">Sair</button>
+      <h2>Painel de Doações</h2>
+      <p>Bem-vindo, Voluntário Demo!</p>
+    </div>
+
+    <div class="card">
+      <h3>Cadastrar Doador</h3>
+      <input type="text" id="nome-doador" placeholder="Nome completo" />
+      <input type="text" id="tel-doador" placeholder="Telefone" />
+      <button onclick="adicionarDoador()">Salvar Doador</button>
+      <ul id="lista-doadores"></ul>
+    </div>
+
+    <div class="card">
+      <h3>Registrar Doação</h3>
+      <input type="text" id="desc-doacao" placeholder="Descrição (ex: Cestas básicas)" />
+      <input type="number" id="qtd-doacao" placeholder="Quantidade" value="1" />
+      <button onclick="adicionarDoacao()">Registrar Doação</button>
+      <ul id="lista-doacoes"></ul>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:3000/api';
+    let token = localStorage.getItem('token');
+
+    if (token) mostrarPainel();
+
+    async function fazerLogin() {
+      const email = document.getElementById('email').value;
+      const senha = document.getElementById('senha').value;
+      const res = await fetch(`${API}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, senha })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        token = data.token;
+        localStorage.setItem('token', token);
+        mostrarPainel();
+      } else {
+        document.getElementById('erro-login').innerText = data.erro;
+      }
+    }
+
+    function sair() {
+      localStorage.removeItem('token');
+      location.reload();
+    }
+
+    function mostrarPainel() {
+      document.getElementById('login-box').classList.add('hidden');
+      document.getElementById('painel-box').classList.remove('hidden');
+      carregarDados();
+    }
+
+    async function carregarDados() {
+      const headers = { Authorization: `Bearer ${token}` };
+      const resDoadores = await fetch(`${API}/doadores`, { headers });
+      const doadores = await resDoadores.json();
+      document.getElementById('lista-doadores').innerHTML = doadores.map(d => `<li>${d.nome} - ${d.telefone}</li>`).join('');
+
+      const resDoacoes = await fetch(`${API}/doacoes`, { headers });
+      const doacoes = await resDoacoes.json();
+      document.getElementById('lista-doacoes').innerHTML = doacoes.map(d => `<li>${d.descricao} (Qtd: ${d.quantidade})</li>`).join('');
+    }
+
+    async function adicionarDoador() {
+      const nome = document.getElementById('nome-doador').value;
+      const telefone = document.getElementById('tel-doador').value;
+      if (!nome) return;
+      await fetch(`${API}/doadores`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ nome, telefone })
+      });
+      document.getElementById('nome-doador').value = '';
+      document.getElementById('tel-doador').value = '';
+      carregarDados();
+    }
+
+    async function adicionarDoacao() {
+      const descricao = document.getElementById('desc-doacao').value;
+      const quantidade = document.getElementById('qtd-doacao').value;
+      if (!descricao) return;
+      await fetch(`${API}/doacoes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ descricao, quantidade })
+      });
+      document.getElementById('desc-doacao').value = '';
+      carregarDados();
+    }
+  </script>
+</body>
+</html>
